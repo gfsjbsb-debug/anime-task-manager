@@ -1,4 +1,4 @@
-name: Build Android APK via Capacitor
+name: Android Build
 
 on: [push, workflow_dispatch]
 
@@ -9,32 +9,36 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v3
 
-      - name: Set up Node.js
+      - name: Setup Node.js
         uses: actions/setup-node@v3
         with:
-          node-version: '18'
+          node-version: 18
 
-      - name: Set up JDK 17
+      - name: Setup Java
         uses: actions/setup-java@v3
         with:
           distribution: 'temurin'
           java-version: '17'
 
-      - name: Initialize and Build Capacitor App
-        run: |
-          npm init -y
-          npm install @capacitor/core @capacitor/cli @capacitor/android
-          npx cap init AnimeTaskManager com.anime.taskmanager --web-dir www
-          mkdir -p www
-          cp index.html www/index.html
-          npx cap add android
-          npx cap sync android
-          cd android
-          chmod +x gradlew
-          ./gradlew assembleDebug
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v2
 
-      - name: Upload APK Artifact
+      - name: Create Web App Package
+        run: |
+          mkdir -p public
+          cp index.html public/index.html
+
+      - name: Build with Cordova and Gradle
+        run: |
+          npm install -g cordova
+          cordova create project com.anime.app AnimeApp
+          cd project
+          cordova platform add android
+          cp ../index.html www/index.html
+          cordova build android --debug
+
+      - name: Upload APK
         uses: actions/upload-artifact@v3
         with:
-          name: app-debug.apk
-          path: android/app/build/outputs/apk/debug/app-debug.apk
+          name: app-debug
+          path: project/platforms/android/app/build/outputs/apk/debug/app-debug.apk
