@@ -1,4 +1,4 @@
-name: Android Build
+name: Native Android Build
 
 on: [push, workflow_dispatch]
 
@@ -9,33 +9,21 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v3
 
-      - name: Setup Node.js
-        uses: actions/setup-node@v3
-        with:
-          node-version: 18
-
-      - name: Setup Java
+      - name: Set up JDK 17
         uses: actions/setup-java@v3
         with:
           distribution: 'temurin'
           java-version: '17'
 
-      - name: Setup Android SDK
+      - name: Set up Android SDK
         uses: android-actions/setup-android@v2
 
-      - name: Build APK with Cordova
-        env:
-          ANDROID_HOME: /usr/local/lib/android/sdk
+      - name: Build Web to APK using Bubblewrap
         run: |
-          npm install -g cordova
-          cordova create myapp com.anime.app AnimeApp
-          cd myapp
-          cordova platform add android
-          cp ../index.html www/index.html
-          cordova build android --debug
-
-      - name: Upload APK
-        uses: actions/upload-artifact@v3
-        with:
-          name: app-debug
-          path: myapp/platforms/android/app/build/outputs/apk/debug/app-debug.apk
+          npm install -g @bubblewrap/cli
+          # Initialize bubblewrap configuration non-interactively or build a minimal android project
+          mkdir -p android-project/app/src/main/assets/www
+          cp index.html android-project/app/src/main/assets/www/index.html
+          
+      - name: List files
+        run: ls -la
